@@ -86,7 +86,7 @@ Deno.serve(async (request) => {
     const admin = createClient(supabaseUrl, serviceKey);
     const { data: appointment, error: appointmentError } = await admin
       .from('appointments')
-      .select('id, patient_id, doctor_id, date, time, duration_minutes, modality, status, doctor:doctors!appointments_doctor_id_fkey(profile_id)')
+      .select('id, patient_id, doctor_id, status, doctor:doctors!appointments_doctor_id_fkey(profile_id)')
       .eq('id', appointmentId)
       .single();
     if (appointmentError || !appointment) throw new Error('No se encontró la cita.');
@@ -95,16 +95,9 @@ Deno.serve(async (request) => {
     const isDoctor = doctor?.profile_id === user.id;
     const isPatient = appointment.patient_id === user.id;
     if (!isPatient && !isDoctor) throw new Error('No tienes acceso a esta llamada.');
-    if (appointment.modality !== 'virtual' || !['confirmada', 'en-curso'].includes(appointment.status)) {
-      throw new Error('La cita no está habilitada para videollamada.');
+    if (!['confirmada', 'en-curso'].includes(appointment.status)) {
+      throw new Error('El médico debe confirmar la cita antes de iniciar una llamada.');
     }
-
-    // SaludYA stores appointment times in Peru local time (UTC-05:00).
-    const scheduledAt = new Date(`${appointment.date}T${appointment.time.slice(0, 8)}-05:00`).getTime();
-    const now = Date.now();
-    const callOpensAt = scheduledAt - 15 * 60_000;
-    const callClosesAt = scheduledAt + appointment.duration_minutes * 60_000 + 60 * 60_000;
-    if (now < callOpensAt || now > callClosesAt) throw new Error('La videollamada estará disponible 15 minutos antes de la cita.');
 
     const { data: profile, error: profileError } = await admin
       .from('profiles')

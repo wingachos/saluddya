@@ -13,8 +13,8 @@ import { ConversationItem } from './conversation-list.component';
         <button class="back-mobile" type="button" (click)="back.emit()" aria-label="Volver a conversaciones">←</button>
         <span class="avatar" [style.background]="c.color">{{c.initials}}</span>
         <div class="participant"><strong>{{c.participantName}}</strong><small>{{c.specialty}}</small></div>
-        @if(c.modality==='virtual'&&(c.status==='confirmada'||c.status==='en-curso')){
-          <button class="call-button" type="button" [disabled]="callLoading()" (click)="startCall.emit()">{{callLoading()?'Conectando…':'Iniciar videollamada'}}</button>
+        @if(c.status!=='cancelada'){
+          <button class="call-button" type="button" [disabled]="callLoading()||(c.status!=='confirmada'&&c.status!=='en-curso')" (click)="startCall.emit()">{{callLoading()?'Conectando…':(c.status==='confirmada'||c.status==='en-curso'?'Llamar ahora':'Esperando confirmación')}}</button>
         }
       </header>
       <div class="chat-scroll" #scrollArea>
