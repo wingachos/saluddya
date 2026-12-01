@@ -21,7 +21,6 @@ export interface AppointmentWithProfiles extends AppointmentRow {
   cancelReason?: string;
   conversationId?: string;
   clinicalRecordId?: string;
-  demo: true;
   changes: { action: string; at: string; fromDate?: string; fromTime?: string; toDate?: string; toTime?: string; note?: string }[];
 }
 
@@ -185,7 +184,6 @@ export class AppointmentsService {
       cancelReason: row.cancel_reason ?? undefined,
       conversationId: undefined,
       clinicalRecordId: undefined,
-      demo: true,
       changes: [],
     };
   }

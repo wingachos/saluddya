@@ -56,7 +56,7 @@ export class AppointmentsPage {
   setFilter(value: AppointmentFilter): void { this.filter.set(value); }
   open(appointment: AppointmentWithProfiles): void { this.selected.set(appointment); this.action.set(''); this.message.set(''); void this.availability.loadSlots(appointment.doctor_id); }
   close(): void { this.selected.set(null); this.action.set(''); this.message.set(''); }
-  statusLabel(status: string): string { return ({pendiente:'Pendiente de confirmación',confirmada:'Confirmada (demo)',reprogramada:'Reprogramada (demo)','en-curso':'En curso',completada:'Completada',cancelada:'Cancelada','no-asistio':'No asistió'} as Record<string,string>)[status] ?? status; }
+  statusLabel(status: string): string { return ({pendiente:'Pendiente de confirmación',confirmada:'Confirmada',reprogramada:'Reprogramada','en-curso':'En curso',completada:'Completada',cancelada:'Cancelada','no-asistio':'No asistió'} as Record<string,string>)[status] ?? status; }
   canChange(a: AppointmentWithProfiles): boolean { return ['pendiente','confirmada','reprogramada'].includes(a.status) && this.isFuture(a.date,a.time); }
   private isFuture(date:string,time:string):boolean{const [y,m,d]=date.split('-').map(Number);const [h,min]=time.split(':').map(Number);return new Date(y,m-1,d,h,min).getTime()>Date.now();}
   availableSlots(){const a=this.selected(); return this.availability.slots().filter((slot)=>!slot.is_taken && this.isFuture(slot.date,slot.time) && slot.modality===a?.modality);}
