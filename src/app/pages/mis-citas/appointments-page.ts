@@ -4,12 +4,15 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AppointmentsService, AppointmentWithProfiles } from '../../services/appointments.service';
 import { AvailabilityService } from '../../services/availability.service';
+import { AuthService } from '../../services/auth.service';
 
 type AppointmentFilter = 'todas' | 'proximas' | 'pendientes' | 'completadas' | 'canceladas';
 @Component({ selector: 'app-appointments-page', standalone: true, imports: [DatePipe, FormsModule, RouterLink], templateUrl: './appointments-page.html', styleUrl: './appointments-page.css' })
 export class AppointmentsPage {
   readonly service = inject(AppointmentsService);
   readonly availability = inject(AvailabilityService);
+  private readonly auth = inject(AuthService);
+  readonly isDoctor = computed(() => this.auth.currentUser()?.role === 'doctor');
   readonly filter = signal<AppointmentFilter>('todas');
   readonly query = signal('');
   readonly calendarView = signal<'mes'|'semana'>('mes');
@@ -27,7 +30,7 @@ export class AppointmentsPage {
     const text = this.query().trim().toLocaleLowerCase('es');
     return this.service.appointments().filter((a) => {
       const statusMatch = this.filter()==='todas' || (this.filter()==='proximas' && ['pendiente','confirmada','reprogramada'].includes(a.status) && this.isFuture(a.date,a.time)) || (this.filter()==='pendientes' && a.status==='pendiente') || (this.filter()==='completadas' && a.status==='completada') || (this.filter()==='canceladas' && a.status==='cancelada');
-      return statusMatch && (!text || `${a.doctorName} ${a.specialty} ${a.reason}`.toLocaleLowerCase('es').includes(text));
+      return statusMatch && (!text || `${this.personName(a)} ${a.patient?.full_name ?? ''} ${a.specialty} ${a.reason}`.toLocaleLowerCase('es').includes(text));
     }).sort((a,b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
   });
   readonly upcoming = computed(() => this.service.appointments().filter((a) => ['pendiente','confirmada','reprogramada'].includes(a.status) && this.isFuture(a.date,a.time)).sort((a,b)=>`${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`))[0] ?? null);
@@ -57,6 +60,8 @@ export class AppointmentsPage {
   open(appointment: AppointmentWithProfiles): void { this.selected.set(appointment); this.action.set(''); this.message.set(''); void this.availability.loadSlots(appointment.doctor_id); }
   close(): void { this.selected.set(null); this.action.set(''); this.message.set(''); }
   statusLabel(status: string): string { return ({pendiente:'Pendiente de confirmación',confirmada:'Confirmada',reprogramada:'Reprogramada','en-curso':'En curso',completada:'Completada',cancelada:'Cancelada','no-asistio':'No asistió'} as Record<string,string>)[status] ?? status; }
+  personName(a: AppointmentWithProfiles): string { return this.isDoctor() ? a.patient?.full_name ?? 'Paciente' : a.doctorName; }
+  personInitials(a: AppointmentWithProfiles): string { return this.personName(a).split(/\s+/).slice(0, 2).map((part) => part[0]).join('').toUpperCase(); }
   canChange(a: AppointmentWithProfiles): boolean { return ['pendiente','confirmada','reprogramada'].includes(a.status) && this.isFuture(a.date,a.time); }
   private isFuture(date:string,time:string):boolean{const [y,m,d]=date.split('-').map(Number);const [h,min]=time.split(':').map(Number);return new Date(y,m-1,d,h,min).getTime()>Date.now();}
   availableSlots(){const a=this.selected(); return this.availability.slots().filter((slot)=>!slot.is_taken && this.isFuture(slot.date,slot.time) && slot.modality===a?.modality);}
@@ -65,5 +70,6 @@ export class AppointmentsPage {
   beginCancel():void{this.action.set('cancelar');this.reason.set('');this.message.set('');}
   beginReschedule():void{this.action.set('reprogramar');this.newDate.set('');this.newTime.set('');this.message.set('');}
   async cancel():Promise<void>{const a=this.selected();if(!a)return;if(!this.reason().trim()){this.message.set('Escribe el motivo de cancelación.');return;}const result=await this.service.updateStatus(a.id,'cancelada',{cancelReason:this.reason()});if(result.error){this.message.set(result.error);return;}this.selected.set(this.service.appointments().find(x=>x.id===a.id)??null);this.action.set('');}
+  async confirmAppointment():Promise<void>{const a=this.selected();if(!a||!this.isDoctor())return;const result=await this.service.updateStatus(a.id,'confirmada');if(result.error){this.message.set(result.error);return;}this.selected.set(this.service.appointments().find(x=>x.id===a.id)??null);}
   async reschedule():Promise<void>{const a=this.selected();if(!a)return;if(!this.newDate()||!this.newTime()){this.message.set('Selecciona una fecha y hora disponibles.');return;}const result=await this.service.reschedule(a.id,this.newDate(),this.newTime());if(result.error){this.message.set(result.error);return;}this.selected.set(this.service.appointments().find(x=>x.id===a.id)??null);this.action.set('');}
 }

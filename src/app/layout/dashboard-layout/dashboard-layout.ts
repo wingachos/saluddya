@@ -16,6 +16,7 @@ export class DashboardLayout {
   readonly sidebarOpen = signal(false);
   readonly user = this.auth.currentUser;
   readonly isAdmin = computed(() => this.user()?.role === 'admin');
+  readonly isDoctor = computed(() => this.user()?.role === 'doctor');
   readonly accountName = computed(() => this.user()?.fullName || 'Usuario');
   readonly roleLabel = computed(() => ({
     admin: 'Administrador',
