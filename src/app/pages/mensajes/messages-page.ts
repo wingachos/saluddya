@@ -58,6 +58,7 @@ export class MessagesPage {
     if (!user || user.role === 'admin') return [];
     return this.appointments.appointments()
       .filter((appointment) => appointment.status !== 'cancelada')
+      .filter((appointment) => this.selectedId() === appointment.id || this.inbox().some((message) => message.appointment_id === appointment.id))
       .map((appointment) => this.toConversation(appointment, user.id, user.role));
   });
   readonly visibleConversations = computed(() => {

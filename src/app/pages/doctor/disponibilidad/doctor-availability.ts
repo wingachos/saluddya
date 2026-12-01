@@ -115,7 +115,11 @@ export class DoctorAvailabilityComponent implements OnInit {
     if (error) {
       this.errorMsg.set('Error al guardar: ' + error);
     } else {
-      this.successMsg.set('Disponibilidad guardada correctamente.');
+      const today = new Date();
+      const fromDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+      const result = await this.availabilityService.generateSlots(id, fromDate, 60);
+      if (result.error) this.errorMsg.set('Se guardó la disponibilidad, pero no se pudieron publicar las fechas: ' + result.error);
+      else this.successMsg.set(`Disponibilidad guardada. Se publicaron ${result.generated} turnos en los próximos 60 días.`);
     }
     this.saving.set(false);
   }
@@ -126,8 +130,9 @@ export class DoctorAvailabilityComponent implements OnInit {
     this.generating.set(true);
     this.successMsg.set('');
 
-    const today = new Date().toISOString().slice(0, 10);
-    const { generated, error } = await this.availabilityService.generateSlots(id, today, 60);
+    const today = new Date();
+    const fromDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+    const { generated, error } = await this.availabilityService.generateSlots(id, fromDate, 60);
 
     if (error) {
       this.errorMsg.set('Error generando slots: ' + error);

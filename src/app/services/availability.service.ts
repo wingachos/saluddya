@@ -37,8 +37,14 @@ export class AvailabilityService {
     doctorId: string,
     entries: Omit<DoctorAvailabilityRow, 'id' | 'created_at' | 'doctor_id'>[]
   ): Promise<{ error: string | null }> {
-    // Borrar existentes y reemplazar
-    await this.supabase.from('doctor_availability').delete().eq('doctor_id', doctorId);
+    // Retirar turnos futuros aún libres basados en la configuración anterior.
+    // Las citas que ya reservó un paciente se conservan.
+    const { error: slotsError } = await this.supabase
+      .from('doctor_slots').delete().eq('doctor_id', doctorId).eq('is_taken', false).gte('date', localDate(new Date()));
+    if (slotsError) return { error: slotsError.message };
+
+    const { error: availabilityError } = await this.supabase.from('doctor_availability').delete().eq('doctor_id', doctorId);
+    if (availabilityError) return { error: availabilityError.message };
 
     if (entries.length === 0) {
       this.availability.set([]);
@@ -92,7 +98,7 @@ export class AvailabilityService {
       const current = new Date(start);
       current.setDate(start.getDate() + d);
       const dayOfWeek = current.getDay();
-      const dateStr = current.toISOString().slice(0, 10);
+      const dateStr = localDate(current);
 
       const dayRules = avail.filter((a) => a.day_of_week === dayOfWeek);
       for (const rule of dayRules) {
@@ -145,4 +151,11 @@ function generateTimeSlots(start: string, end: string, durationMin: number): str
     current += durationMin;
   }
   return slots;
+}
+
+function localDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  const day = String(date.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
 }

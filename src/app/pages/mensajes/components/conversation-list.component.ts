@@ -40,8 +40,8 @@ export interface ConversationItem {
           @if(c.unread){<span class="unread">{{c.unread}}</span>}
         </button>
       }</div>}@else{<div class="list-empty"><span>✉</span><strong>{{query()?'Sin resultados':'Aún no tienes conversaciones'}}</strong>
-        <p>{{query()?'Prueba con otro nombre o especialidad.':'Cuando tengas una cita, podrás escribirle a la otra persona desde aquí.'}}</p>
-        @if(filter()==='all'&&!query()){<button type="button" (click)="newConversation.emit()">Ver mis citas</button>}
+        <p>{{query()?'Prueba con otro nombre o especialidad.':'Inicia un chat desde una cita con el botón +. Aquí aparecerán las conversaciones con mensajes.'}}</p>
+        @if(filter()==='all'&&!query()){<button type="button" (click)="newConversation.emit()">Iniciar conversación</button>}
       </div>}
       <p class="secure-note">Solo tú y la otra persona de la cita pueden ver estos mensajes.</p>
     </section>`,

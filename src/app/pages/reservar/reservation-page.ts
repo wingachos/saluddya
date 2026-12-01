@@ -33,7 +33,10 @@ export class ReservationPage {
   readonly message = signal('');
   readonly busy = signal(false);
   readonly createdId = signal('');
-  readonly doctors = computed(() => this.doctorsService.doctors().filter((doctor) => !this.selectedSpecialty() || doctorSpecialtyName(doctor.specialty) === doctorSpecialtyName(this.selectedSpecialty())));
+  readonly doctors = computed(() => this.doctorsService.doctors().filter((doctor) =>
+    doctor.slots.some((slot) => !slot.taken && this.isFuture(slot.date, slot.time)) &&
+    (!this.selectedSpecialty() || doctorSpecialtyName(doctor.specialty) === doctorSpecialtyName(this.selectedSpecialty()))
+  ));
   readonly filteredSpecialties = computed(() => this.specialties.filter(specialty => specialty.toLocaleLowerCase('es').includes(this.specialtyQuery().trim().toLocaleLowerCase('es'))));
   readonly selectedDoctor = computed(() => this.doctorsService.doctors().find((doctor) => doctor.id === this.selectedDoctorId()) ?? null);
   readonly slots = computed(() => {
@@ -43,6 +46,7 @@ export class ReservationPage {
   });
   readonly dates = computed(() => [...new Set(this.slots().map((slot) => slot.date))].sort());
   readonly times = computed(() => this.slots().filter((slot) => slot.date === this.date()).map((slot) => slot.time));
+  readonly availableModalities = computed(() => [...new Set(this.slots().map((slot) => slot.modality))]);
 
   constructor() {
     this.doctorsService.load();

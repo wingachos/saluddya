@@ -79,18 +79,13 @@
 
       <div class="action-row">
         <button class="btn btn--secondary" (click)="save()" [disabled]="saving()">
-          <span *ngIf="!saving()">Guardar disponibilidad</span>
-          <span *ngIf="saving()">Guardando...</span>
-        </button>
-        <button class="btn btn--teal" (click)="generateSlots()" [disabled]="generating() || entries().length === 0">
-          <span *ngIf="!generating()">Generar slots (60 días)</span>
-          <span *ngIf="generating()">Generando...</span>
+          <span *ngIf="!saving()">Guardar y publicar fechas</span>
+          <span *ngIf="saving()">Guardando y publicando...</span>
         </button>
       </div>
 
       <p class="hint">
-        Al guardar, los pacientes podrán ver tus horarios disponibles.<br>
-        Usa <strong>Generar slots</strong> para crear las citas individuales de los próximos 60 días.
+        Al guardar, se crean turnos reservables para los próximos 60 días. Los pacientes solo verán las fechas y horas que configures aquí.
       </p>
     </section>
   </div>
