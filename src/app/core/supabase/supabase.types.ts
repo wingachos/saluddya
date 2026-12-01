@@ -268,6 +268,10 @@ export type Database = {
         Args: { p_request_id: string; p_decision: 'approved' | 'rejected'; p_review_note?: string | null };
         Returns: DoctorVerificationRequestRow;
       };
+      mark_appointment_messages_read: {
+        Args: { p_appointment_id: string };
+        Returns: undefined;
+      };
     };
     Enums: Record<string, never>;
   };

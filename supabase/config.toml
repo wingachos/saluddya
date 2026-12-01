@@ -1,0 +1,7 @@
+project_id = "saludya"
+
+[functions.create-jaas-token]
+verify_jwt = true
+
+[functions.notify-doctor-verification]
+verify_jwt = true

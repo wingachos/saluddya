@@ -7,32 +7,56 @@ export interface MessageWithSender extends MessageRow {
   sender: { full_name: string; avatar_url: string | null } | null;
 }
 
+export interface JitsiMeetingToken {
+  appId: string;
+  room: string;
+  token: string;
+  displayName: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class MessagesService {
   private readonly supabase: SupabaseClient = getSupabaseClient();
   private channel: RealtimeChannel | null = null;
 
   readonly messages = signal<MessageWithSender[]>([]);
+  readonly inboxMessages = signal<MessageRow[]>([]);
   readonly loading = signal(false);
+  readonly error = signal<string | null>(null);
 
-  async loadConversation(userId1: string, userId2: string): Promise<void> {
+  async loadInbox(): Promise<void> {
+    const { data, error } = await this.supabase
+      .from('messages')
+      .select('*')
+      .order('created_at', { ascending: false });
+    if (error) {
+      this.error.set('No se pudieron cargar los mensajes.');
+      return;
+    }
+    this.error.set(null);
+    this.inboxMessages.set((data ?? []) as MessageRow[]);
+  }
+
+  async loadConversation(appointmentId: string): Promise<void> {
     this.loading.set(true);
-    const { data } = await this.supabase
+    this.error.set(null);
+    const { data, error } = await this.supabase
       .from('messages')
       .select('*, sender:profiles!messages_sender_id_fkey(full_name, avatar_url)')
-      .or(
-        `and(sender_id.eq.${userId1},receiver_id.eq.${userId2}),and(sender_id.eq.${userId2},receiver_id.eq.${userId1})`
-      )
+      .eq('appointment_id', appointmentId)
       .order('created_at', { ascending: true });
+    if (error) this.error.set('No se pudieron cargar los mensajes de esta cita.');
     this.messages.set((data ?? []) as MessageWithSender[]);
     this.loading.set(false);
   }
 
-  subscribeToConversation(userId1: string, userId2: string): void {
+  subscribeToInbox(onChange: (appointmentId: string) => void): void {
+    this.unsubscribe();
     this.channel = this.supabase
-      .channel(`conv-${userId1}-${userId2}`)
-      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, () => {
-        this.loadConversation(userId1, userId2);
+      .channel('my-appointment-messages')
+      .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages' }, (payload) => {
+        const appointmentId = (payload.new as MessageRow).appointment_id;
+        if (appointmentId) onChange(appointmentId);
       })
       .subscribe();
   }
@@ -44,23 +68,24 @@ export class MessagesService {
     }
   }
 
-  async send(senderId: string, receiverId: string, content: string, appointmentId?: string): Promise<{ error: string | null }> {
+  async send(senderId: string, receiverId: string, appointmentId: string, content: string): Promise<{ error: string | null }> {
     const { error } = await this.supabase.from('messages').insert({
       sender_id: senderId,
       receiver_id: receiverId,
       content: content.trim(),
-      appointment_id: appointmentId ?? null,
+      appointment_id: appointmentId,
     });
+    if (!error) await this.loadInbox();
     return { error: error?.message ?? null };
   }
 
-  async markAsRead(senderId: string, receiverId: string): Promise<void> {
-    await this.supabase
-      .from('messages')
-      .update({ is_read: true })
-      .eq('sender_id', senderId)
-      .eq('receiver_id', receiverId)
-      .eq('is_read', false);
+  async markAsRead(appointmentId: string): Promise<void> {
+    const { error } = await this.supabase.rpc('mark_appointment_messages_read', { p_appointment_id: appointmentId });
+    if (error) {
+      this.error.set('No se pudieron marcar los mensajes como leídos. Aplica las migraciones de Supabase.');
+      return;
+    }
+    await this.loadInbox();
   }
 
   async getUnreadCount(userId: string): Promise<number> {
@@ -70,5 +95,12 @@ export class MessagesService {
       .eq('receiver_id', userId)
       .eq('is_read', false);
     return count ?? 0;
+  }
+
+  async createJitsiMeeting(appointmentId: string): Promise<{ data: JitsiMeetingToken | null; error: string | null }> {
+    const { data, error } = await this.supabase.functions.invoke<JitsiMeetingToken>('create-jaas-token', {
+      body: { appointmentId },
+    });
+    return { data: error ? null : data, error: error?.message ?? null };
   }
 }

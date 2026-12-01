@@ -15,7 +15,7 @@ reserva atómica y Realtime.
    ```
 
    Como alternativa, abre el **SQL Editor** de Supabase y ejecuta el contenido
-   de `migrations/20261103160000_crm_szaludya.sql` una única vez.
+   de `migrations/20261103160000_crm_saludya.sql` una única vez.
 
 3. En **Authentication > URL Configuration**, agrega las URLs de desarrollo y
    producción de tu aplicación a `Site URL` y `Redirect URLs`.
@@ -72,3 +72,44 @@ npx supabase secrets set ADMIN_NOTIFICATION_EMAIL=rosalesnacho914@gmail.com
 
 Sin esos tres secretos, la solicitud y los documentos sí se guardan y aparecen
 en el panel administrativo, pero el aviso automático por email no se enviará.
+
+## Chat privado y videollamadas Jitsi
+
+El chat usa la tabla `messages` existente y Realtime de Supabase. Para activarlo,
+aplica las migraciones en orden, incluida
+`20261201090000_secure_appointment_messages.sql`. Esta migración limita cada
+conversación a una cita y a sus dos participantes (paciente y médico); el panel
+administrativo no obtiene acceso a los mensajes. No permite adjuntar archivos.
+
+Las videollamadas usan Jitsi as a Service (JaaS) incrustado en SaludYA. En
+`https://jaas.8x8.vc/`, crea una aplicación y una API key; registra la clave
+pública en JaaS y conserva la privada solo para el backend. La app crea un JWT
+de corta duración en la Edge Function `create-jaas-token`, después de comprobar
+la sesión, la cita virtual, sus participantes y la ventana horaria. El secreto
+privado nunca se guarda en Angular ni en Git.
+
+Configura en Supabase los secretos `JAAS_APP_ID`, `JAAS_KEY_ID` y
+`JAAS_PRIVATE_KEY_PKCS8_BASE64`. Para el último, puedes pegar directamente el
+archivo PEM PKCS#8 descargado (incluidos los marcadores `BEGIN/END PRIVATE KEY`)
+en el campo de valor; la función elimina los marcadores antes de firmar. También
+se acepta el DER PKCS#8 codificado en Base64 en una sola línea. Si prefieres esa
+forma, en PowerShell, desde la carpeta donde guardaste la clave privada:
+
+```powershell
+$rsa = [System.Security.Cryptography.RSA]::Create()
+$rsa.ImportFromPem((Get-Content -Raw .\jaas.key))
+$privateKey = [Convert]::ToBase64String($rsa.ExportPkcs8PrivateKey())
+npx supabase secrets set JAAS_APP_ID=tu-app-id JAAS_KEY_ID=tu-key-id-completo JAAS_PRIVATE_KEY_PKCS8_BASE64=$privateKey
+Remove-Variable privateKey, rsa
+```
+
+Despliega la función:
+
+```powershell
+npx supabase functions deploy create-jaas-token
+```
+
+Las llamadas solo se habilitan para citas virtuales confirmadas o en curso,
+desde 15 minutos antes del horario reservado y hasta una hora después de su
+duración. JaaS requiere una cuenta y sus cuotas gratuitas vigentes; el código
+no registra reuniones ni habilita grabación o transcripción.

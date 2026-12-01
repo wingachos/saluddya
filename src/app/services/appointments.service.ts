@@ -8,8 +8,8 @@ export type { AppointmentRow, AppointmentChangeRow };
 export type { AppointmentStatus } from '../core/supabase/supabase.types';
 
 export interface AppointmentWithProfiles extends AppointmentRow {
-  patient: { full_name: string; email: string; phone: string | null; avatar_url: string | null } | null;
-  doctor_profile: { full_name: string; avatar_url: string | null } | null;
+  patient: { id: string; full_name: string; email: string; phone: string | null; avatar_url: string | null } | null;
+  doctor_profile: { id: string; full_name: string; avatar_url: string | null } | null;
   specialty: string;
   doctorId: string;
   doctorName: string;
@@ -54,9 +54,9 @@ export class AppointmentsService {
       .from('appointments')
       .select(`
         *,
-        patient:profiles!appointments_patient_id_fkey(full_name, email, phone, avatar_url),
+        patient:profiles!appointments_patient_id_fkey(id, full_name, email, phone, avatar_url),
         specialty:specialties(name),
-        doctor:doctors!appointments_doctor_id_fkey(profile:profiles!doctors_profile_id_fkey(full_name, avatar_url), specialty:specialties(name))
+        doctor:doctors!appointments_doctor_id_fkey(profile:profiles!doctors_profile_id_fkey(id, full_name, avatar_url), specialty:specialties(name))
       `)
       .order('date', { ascending: true })
       .order('time', { ascending: true });
