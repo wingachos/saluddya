@@ -114,7 +114,8 @@ export class MessagesPage {
     const result = await this.messages.send(user.id, receiverId, appointment.id, text);
     this.sending.set(false);
     if (result.error) {
-      this.notify('No se pudo enviar el mensaje. Revisa tu conexión e inténtalo de nuevo.');
+      console.error('Error enviando mensaje de cita:', result.error);
+      this.notify(`No se pudo enviar el mensaje: ${result.error}`);
       return;
     }
     this.draft.set('');
