@@ -98,6 +98,7 @@ export class ReservationPage {
         price: doctor.price,
         reason: this.reason().trim(),
         symptoms: this.symptoms().trim(),
+        durationMinutes: 60,
       });
       if (result.error || !result.data) {
         this.busy.set(false);

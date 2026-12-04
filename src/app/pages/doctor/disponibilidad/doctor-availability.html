@@ -5,50 +5,13 @@
   </header>
 
   <div class="avail-grid">
-    <!-- Formulario para agregar -->
-    <section class="panel">
-      <h2 class="panel__title">Agregar horario</h2>
-
-      <form [formGroup]="addForm" (ngSubmit)="addEntry()" novalidate class="add-form">
-        <div class="field">
-          <label for="avail-day">Día de la semana</label>
-          <select id="avail-day" formControlName="dayOfWeek" class="select-input">
-            <option *ngFor="let d of days; let i = index" [value]="i">{{ d }}</option>
-          </select>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="avail-start">Hora inicio</label>
-            <input id="avail-start" type="time" formControlName="startTime" class="time-input">
-          </div>
-          <div class="field">
-            <label for="avail-end">Hora fin</label>
-            <input id="avail-end" type="time" formControlName="endTime" class="time-input">
-          </div>
-        </div>
-
-        <div class="field-row">
-          <div class="field">
-            <label for="avail-dur">Duración del turno (min)</label>
-            <input id="avail-dur" type="number" min="10" max="120" step="5" formControlName="slotDurationMinutes" class="number-input">
-          </div>
-          <div class="field">
-            <label for="avail-mod">Modalidad</label>
-            <select id="avail-mod" formControlName="modality" class="select-input">
-              <option value="presencial">Presencial</option>
-              <option value="virtual">Virtual</option>
-            </select>
-          </div>
-        </div>
-
-        <div *ngIf="errorMsg()" class="alert alert--error">{{ errorMsg() }}</div>
-
-        <button type="submit" class="btn btn--primary">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
-          Agregar horario
-        </button>
-      </form>
+    <section class="panel week-panel">
+      <div class="week-toolbar"><div><h2 class="panel__title">Horarios semanales</h2><p class="hint">Selecciona las horas en que atiendes. Cada bloque dura una hora y se repite cada semana, de lunes a domingo, entre las 08:00 y las 19:00.</p></div><label class="mode-select">Modalidad<select [value]="selectedModality()" (change)="selectedModality.set($any($event.target).value)"><option value="presencial">Presencial</option><option value="virtual">Videoconsulta</option></select></label></div>
+      <div class="week-grid" role="grid" aria-label="Horario semanal de disponibilidad">
+        <div class="week-cell week-time-head">Hora</div>@for(day of weekDays;track day.id){<div class="week-cell week-day-head">{{day.label.slice(0,3)}}</div>}
+        @for(hour of gridHours;track hour){<div class="week-cell week-time">{{hour}}</div>@for(day of weekDays;track day.id){<button type="button" class="week-cell week-slot" [class.is-selected]="isHourSelected(day.id,hour)" [attr.aria-pressed]="isHourSelected(day.id,hour)" [attr.aria-label]="day.label+' '+hour" (click)="toggleHour(day.id,hour)">{{isHourSelected(day.id,hour)?'60 min':''}}</button>}}
+      </div>
+      <div *ngIf="errorMsg()" class="alert alert--error">{{ errorMsg() }}</div>
     </section>
 
     <!-- Vista previa -->
