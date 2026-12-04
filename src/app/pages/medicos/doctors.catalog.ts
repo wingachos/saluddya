@@ -15,6 +15,7 @@ function slotsFor(
       slots.push({
         date: toYmd(date),
         time,
+        durationMinutes: 30,
         modality: item.modality,
         taken: item.taken?.includes(time) ?? false,
       });

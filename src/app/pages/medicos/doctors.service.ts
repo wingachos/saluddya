@@ -143,6 +143,7 @@ export class DoctorsService {
     const slots: TimeSlot[] = (row.slots ?? []).map((slot) => ({
       date: slot.date,
       time: slot.time.slice(0, 5),
+      durationMinutes: 60,
       modality: slot.modality,
       taken: slot.is_taken,
     }));

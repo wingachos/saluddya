@@ -14,6 +14,7 @@ export interface DoctorReview {
 export interface TimeSlot {
   date: string;
   time: string;
+  durationMinutes: number;
   modality: Modality;
   taken: boolean;
 }
