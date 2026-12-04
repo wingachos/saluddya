@@ -47,7 +47,26 @@
           <div class="doctor-fields">
             <p class="doctor-fields__label">Información profesional</p>
             <div class="field"><label for="licencia">N.º de licencia médica</label><input id="licencia" type="text" placeholder="Ej. 12345-COL" formControlName="licencia"><p class="field__error" *ngIf="form.controls.licencia.invalid && submitted">Ingresa tu número de licencia.</p></div>
-            <div class="field"><label for="especialidad">Especialidad</label><input id="especialidad" type="text" placeholder="Ej. Cardiología" formControlName="especialidad"><p class="field__error" *ngIf="form.controls.especialidad.invalid && submitted">Ingresa tu especialidad.</p></div>
+            <div class="field specialty-field">
+              <label id="especialidad-label">Especialidad</label>
+              <button type="button" class="specialty-trigger" [class.specialty-trigger--invalid]="form.controls.especialidad.invalid && submitted" aria-labelledby="especialidad-label" aria-controls="especialidad-panel" [attr.aria-expanded]="specialtyOpen()" (click)="specialtyOpen.update(open => !open)">
+                <span [class.specialty-placeholder]="!form.controls.especialidad.value">{{form.controls.especialidad.value || 'Elige una especialidad'}}</span>
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 10 5 5 5-5"/></svg>
+              </button>
+              @if(specialtyOpen()){
+                <div class="specialty-panel" id="especialidad-panel">
+                  <input class="specialty-search" type="search" [value]="specialtyQuery()" (input)="specialtyQuery.set($any($event.target).value)" placeholder="Buscar especialidad..." aria-label="Buscar especialidad">
+                  <div class="specialty-options" role="listbox" aria-label="Especialidades disponibles">
+                    @for(specialty of filteredSpecialties();track specialty){
+                      <button type="button" role="option" [attr.aria-selected]="form.controls.especialidad.value===specialty" [class.specialty-option--selected]="form.controls.especialidad.value===specialty" (click)="selectSpecialty(specialty)">{{specialty}}</button>
+                    } @empty {
+                      <p class="specialty-empty">No encontramos esa especialidad.</p>
+                    }
+                  </div>
+                </div>
+              }
+              <p class="field__error" *ngIf="form.controls.especialidad.invalid && submitted">Selecciona una especialidad disponible.</p>
+            </div>
             <div class="field"><label for="universidad">Universidad / Institución</label><input id="universidad" type="text" placeholder="Universidad donde te graduaste" formControlName="universidad"></div>
             <div class="field"><label for="experiencia">Años de experiencia</label><input id="experiencia" type="number" min="0" max="60" placeholder="Ej. 10" formControlName="experiencia"></div>
             <div class="field"><label for="precio">Precio por consulta (S/)</label><input id="precio" type="number" min="1" step="0.01" placeholder="Ej. 150" formControlName="precio"><p class="field__error" *ngIf="form.controls.precio.invalid && submitted">Ingresa el precio de consulta en soles.</p></div>

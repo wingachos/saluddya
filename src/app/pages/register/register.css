@@ -271,6 +271,20 @@ form { text-align: left; }
 }
 .doctor-fields .field { margin-bottom: 14px; }
 .doctor-fields .field:last-child { margin-bottom: 0; }
+.specialty-field { position: relative; }
+.specialty-trigger { width: 100%; min-height: 50px; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 0 16px; border: 1.5px solid var(--border); border-radius: var(--radius); background: #f7faff; color: var(--navy); font: inherit; font-size: 16px; text-align: left; cursor: pointer; }
+.specialty-trigger:hover, .specialty-trigger[aria-expanded="true"] { border-color: var(--blue); background: #fff; }
+.specialty-trigger:focus-visible, .specialty-search:focus-visible, .specialty-option:focus-visible { outline: 3px solid rgba(8,123,250,.25); outline-offset: 2px; }
+.specialty-trigger--invalid { border-color: var(--error); background: #fff8f8; }
+.specialty-placeholder { color: #6b7b96; }
+.specialty-trigger svg { width: 18px; height: 18px; flex: none; fill: none; stroke: #637895; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform .18s ease; }
+.specialty-trigger[aria-expanded="true"] svg { transform: rotate(180deg); }
+.specialty-panel { position: absolute; z-index: 10; inset: calc(100% - 10px) 0 auto; padding: 10px; border: 1px solid #d4e4fa; border-radius: 14px; background: #fff; box-shadow: 0 16px 32px rgba(11,42,91,.16); }
+.specialty-search { width: 100%; min-height: 42px; padding: 0 12px; border: 1px solid var(--border); border-radius: 10px; background: #f7faff; color: var(--navy); font: inherit; font-size: 14px; }
+.specialty-options { display: grid; gap: 3px; max-height: 230px; overflow-y: auto; margin-top: 8px; }
+.specialty-option { width: 100%; padding: 10px 11px; border: 0; border-radius: 8px; background: transparent; color: #2b3f63; font: inherit; font-size: 14px; text-align: left; cursor: pointer; }
+.specialty-option:hover, .specialty-option--selected { background: #eaf3ff; color: #075fcf; }
+.specialty-empty { margin: 0; padding: 12px; color: var(--text-soft); font-size: 13px; }
 
 /* ---------- Textarea ---------- */
 .field__textarea {

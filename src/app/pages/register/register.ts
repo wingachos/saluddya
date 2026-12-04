@@ -1,9 +1,10 @@
-import { Component, inject, signal } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { NgIf, NgClass } from '@angular/common';
 import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService, UserRole } from '../../services/auth.service';
 import { DoctorVerificationService } from '../../services/doctor-verification.service';
+import { SPECIALTIES } from '../medicos/doctors.models';
 
 type RegisterField = 'nombre' | 'email' | 'telefono' | 'fechaNacimiento' | 'password' | 'confirmPassword';
 
@@ -23,6 +24,13 @@ export class RegisterPage {
   readonly maxBirthDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date());
 
   selectedRole = signal<UserRole>('patient');
+  readonly specialties = SPECIALTIES;
+  readonly specialtyOpen = signal(false);
+  readonly specialtyQuery = signal('');
+  readonly filteredSpecialties = computed(() => {
+    const query = this.specialtyQuery().trim().toLocaleLowerCase('es');
+    return this.specialties.filter((specialty) => specialty.toLocaleLowerCase('es').includes(query));
+  });
 
   form = this.fb.nonNullable.group({
     nombre: ['', [Validators.required, Validators.pattern(/^\S+(\s+\S+)+$/)]],
@@ -46,6 +54,13 @@ export class RegisterPage {
   errorMessage = signal('');
   successMessage = signal('');
   doctorDocuments = signal<File[]>([]);
+
+  selectSpecialty(specialty: string): void {
+    this.form.controls.especialidad.setValue(specialty);
+    this.form.controls.especialidad.markAsDirty();
+    this.specialtyOpen.set(false);
+    this.specialtyQuery.set('');
+  }
 
   selectRole(role: UserRole): void {
     this.selectedRole.set(role);
