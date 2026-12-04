@@ -27,6 +27,8 @@ grant execute on function public.is_appointment_message_participant(uuid, uuid, 
 drop policy if exists "participants read messages" on public.messages;
 drop policy if exists "send own messages" on public.messages;
 drop policy if exists "recipient marks own messages read" on public.messages;
+drop policy if exists "appointment participants read messages" on public.messages;
+drop policy if exists "send messages within own appointment" on public.messages;
 
 create policy "appointment participants read messages"
   on public.messages for select to authenticated
@@ -42,6 +44,9 @@ create policy "send messages within own appointment"
 -- A narrow RPC lets recipients update only the read flag; clients cannot edit
 -- message content, sender, recipient, or appointment linkage.
 revoke update on public.messages from anon, authenticated;
+-- The API message service inserts through PostgREST; RLS limits inserts to
+-- the authenticated participant in an active appointment.
+grant insert on public.messages to authenticated;
 
 create or replace function public.mark_appointment_messages_read(p_appointment_id uuid)
 returns void
