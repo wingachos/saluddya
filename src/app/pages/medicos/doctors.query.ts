@@ -32,9 +32,40 @@ export function isFutureSlot(slot: TimeSlot, now = new Date()): boolean {
 }
 
 export function nextOpenSlot(doctor: Doctor, now = new Date()): TimeSlot | null {
-  return doctor.slots
+  const storedSlot = doctor.slots
     .filter((slot) => isFutureSlot(slot, now))
-    .sort((a, b) => slotDateTime(a).getTime() - slotDateTime(b).getTime())[0] ?? null;
+    .sort((a, b) => slotDateTime(a).getTime() - slotDateTime(b).getTime())[0];
+  if (storedSlot) return storedSlot;
+
+  const rules = doctor.availability ?? [];
+  for (let offset = 0; offset < 60; offset++) {
+    const date = addDays(now, offset);
+    const candidates = rules
+      .filter((rule) => rule.dayOfWeek === date.getDay())
+      .flatMap((rule) => {
+        const result: TimeSlot[] = [];
+        const [startHour, startMinute] = rule.startTime.split(':').map(Number);
+        const [endHour, endMinute] = rule.endTime.split(':').map(Number);
+        const end = endHour * 60 + endMinute;
+        for (let minute = startHour * 60 + startMinute; minute + rule.slotDurationMinutes <= end; minute += rule.slotDurationMinutes) {
+          const candidate = new Date(date);
+          candidate.setHours(Math.floor(minute / 60), minute % 60, 0, 0);
+          if (candidate > now) {
+            result.push({
+              date: toYmd(date),
+              time: `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(minute % 60).padStart(2, '0')}`,
+              durationMinutes: rule.slotDurationMinutes,
+              modality: rule.modality,
+              taken: false,
+            });
+          }
+        }
+        return result;
+      })
+      .sort((a, b) => slotDateTime(a).getTime() - slotDateTime(b).getTime());
+    if (candidates[0]) return candidates[0];
+  }
+  return null;
 }
 
 export function matchesAvailability(
@@ -45,6 +76,13 @@ export function matchesAvailability(
   const today = toYmd(now);
   const tomorrow = toYmd(addDays(now, 1));
   const weekEnd = toYmd(addDays(now, 6));
+  if (doctor.availability?.length) {
+    const next = nextOpenSlot(doctor, now);
+    if (!next) return false;
+    if (window === 'hoy') return next.date === today;
+    if (window === 'manana') return next.date === tomorrow;
+    return next.date >= today && next.date <= weekEnd;
+  }
   return doctor.slots.some((slot) => {
     if (!isFutureSlot(slot, now)) return false;
     if (window === 'hoy') return slot.date === today;

@@ -1,8 +1,8 @@
 import { Injectable, signal } from '@angular/core';
 import { SupabaseClient } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../../core/supabase/supabase.client';
-import { DoctorRow, SpecialtyRow } from '../../core/supabase/supabase.types';
-import { Doctor, TimeSlot } from './doctors.models';
+import { DoctorAvailabilityRow, DoctorRow, SpecialtyRow } from '../../core/supabase/supabase.types';
+import { Doctor } from './doctors.models';
 
 export interface DoctorWithProfile extends Doctor {
   profile: { full_name: string; email: string; avatar_url: string | null; city: string | null; gender: string | null } | null;
@@ -15,7 +15,7 @@ type DoctorDatabaseResult = DoctorRow & {
   profile: DoctorWithProfile['profile'];
   specialty: SpecialtyRow | null;
   languages: { language: string }[];
-  slots: { date: string; time: string; modality: 'presencial' | 'virtual'; is_taken: boolean }[];
+  availability: Pick<DoctorAvailabilityRow, 'day_of_week' | 'start_time' | 'end_time' | 'slot_duration_minutes' | 'modality' | 'is_active'>[];
 };
 
 @Injectable({ providedIn: 'root' })
@@ -37,7 +37,7 @@ export class DoctorsService {
         profile:profiles(full_name, email, avatar_url, city, gender),
         specialty:specialties(*),
         languages:doctor_languages(language),
-        slots:doctor_slots(date, time, modality, is_taken)
+        availability:doctor_availability(day_of_week, start_time, end_time, slot_duration_minutes, modality, is_active)
       `)
       .eq('is_active', true)
       .order('rating', { ascending: false });
@@ -58,7 +58,7 @@ export class DoctorsService {
         profile:profiles(full_name, email, avatar_url, city, gender),
         specialty:specialties(*),
         languages:doctor_languages(language),
-        slots:doctor_slots(date, time, modality, is_taken)
+        availability:doctor_availability(day_of_week, start_time, end_time, slot_duration_minutes, modality, is_active)
       `)
       .eq('id', id)
       .single();
@@ -73,7 +73,7 @@ export class DoctorsService {
         profile:profiles(full_name, email, avatar_url, city, gender),
         specialty:specialties(*),
         languages:doctor_languages(language),
-        slots:doctor_slots(date, time, modality, is_taken)
+        availability:doctor_availability(day_of_week, start_time, end_time, slot_duration_minutes, modality, is_active)
       `)
       .eq('profile_id', profileId)
       .single();
@@ -140,14 +140,16 @@ export class DoctorsService {
   private toDoctor(row: DoctorDatabaseResult): DoctorWithProfile {
     const fullName = row.profile?.full_name?.trim() || 'Médico sin nombre';
     const [firstName = 'Médico', ...lastNameParts] = fullName.split(/\s+/);
-    const slots: TimeSlot[] = (row.slots ?? []).map((slot) => ({
-      date: slot.date,
-      time: slot.time.slice(0, 5),
-      durationMinutes: 60,
-      modality: slot.modality,
-      taken: slot.is_taken,
-    }));
-    const modalities = [...new Set(slots.map((slot) => slot.modality))];
+    const availability = (row.availability ?? [])
+      .filter((rule) => rule.is_active)
+      .map((rule) => ({
+        dayOfWeek: rule.day_of_week,
+        startTime: rule.start_time.slice(0, 5),
+        endTime: rule.end_time.slice(0, 5),
+        slotDurationMinutes: rule.slot_duration_minutes,
+        modality: rule.modality,
+      }));
+    const modalities = [...new Set(availability.map((rule) => rule.modality))];
     return {
       id: row.id,
       profile_id: row.profile_id,
@@ -175,7 +177,8 @@ export class DoctorsService {
       color: '#087bfa',
       conditions: [],
       reviews: [],
-      slots,
+      slots: [],
+      availability,
     };
   }
 }

@@ -34,7 +34,6 @@ export class DoctorAvailabilityComponent implements OnInit {
 
   doctorId = signal<string | null>(null);
   saving = signal(false);
-  generating = signal(false);
   successMsg = signal('');
   errorMsg = signal('');
 
@@ -120,31 +119,9 @@ export class DoctorAvailabilityComponent implements OnInit {
     if (error) {
       this.errorMsg.set('Error al guardar: ' + error);
     } else {
-      const today = new Date();
-      const fromDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-      const result = await this.availabilityService.generateSlots(id, fromDate, 60);
-      if (result.error) this.errorMsg.set('Se guardó la disponibilidad, pero no se pudieron publicar las fechas: ' + result.error);
-      else this.successMsg.set(`Disponibilidad guardada. Se publicaron ${result.generated} turnos en los próximos 60 días.`);
+      this.successMsg.set('Disponibilidad semanal guardada. Tu horario se repetirá cada semana.');
     }
     this.saving.set(false);
-  }
-
-  async generateSlots(): Promise<void> {
-    const id = this.doctorId();
-    if (!id) return;
-    this.generating.set(true);
-    this.successMsg.set('');
-
-    const today = new Date();
-    const fromDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-    const { generated, error } = await this.availabilityService.generateSlots(id, fromDate, 60);
-
-    if (error) {
-      this.errorMsg.set('Error generando slots: ' + error);
-    } else {
-      this.successMsg.set(`Se generaron ${generated} slots disponibles para los próximos 60 días.`);
-    }
-    this.generating.set(false);
   }
 
   dayName(d: number): string { return this.days[d] ?? ''; }

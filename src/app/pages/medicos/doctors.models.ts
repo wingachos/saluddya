@@ -19,8 +19,17 @@ export interface TimeSlot {
   taken: boolean;
 }
 
+export interface WeeklyAvailability {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  slotDurationMinutes: number;
+  modality: Modality;
+}
+
 export interface Doctor {
   id: string;
+  specialty_id?: number | null;
   demo: true;
   firstName: string;
   lastName: string;
@@ -43,6 +52,7 @@ export interface Doctor {
   conditions: string[];
   reviews: DoctorReview[];
   slots: TimeSlot[];
+  availability?: WeeklyAvailability[];
 }
 
 export interface DoctorFilters {

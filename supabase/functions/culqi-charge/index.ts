@@ -34,6 +34,11 @@ Deno.serve(async (request) => {
     if (typeof appointmentId !== 'string' || typeof tokenId !== 'string' || !/^(tkn|ype)_(test|live)_/.test(tokenId)) {
       throw new Error('Datos de pago inválidos');
     }
+    const tokenEnvironment = tokenId.includes('_test_') ? 'test' : 'live';
+    const secretEnvironment = culqiSecretKey.startsWith('sk_test_') ? 'test' : culqiSecretKey.startsWith('sk_live_') ? 'live' : null;
+    if (secretEnvironment && tokenEnvironment !== secretEnvironment) {
+      throw new Error('Las llaves de Culqi son de entornos distintos. Configura ambas en modo prueba o ambas en modo producción.');
+    }
 
     const admin = createClient(url, serviceKey);
     const { data: appointment, error: appointmentError } = await admin
@@ -90,10 +95,11 @@ Deno.serve(async (request) => {
     }
 
     const now = new Date().toISOString();
-    await admin.from('appointment_payments').update({
+    const { error: paymentUpdateError } = await admin.from('appointment_payments').update({
       status: 'paid', provider_payment_id: charge.id, payment_method: charge.source?.type ?? 'culqi',
       provider_response: charge, paid_at: now,
     }).eq('id', payment.id);
+    if (paymentUpdateError) throw new Error('Culqi aprobó el cobro, pero no se pudo actualizar su registro. Contacta a soporte antes de volver a pagar.');
     const { error: confirmationError } = await admin.from('appointments').update({ status: 'confirmada' }).eq('id', appointmentId);
     if (confirmationError) throw new Error('El pago se registró, pero la cita requiere validación administrativa');
 

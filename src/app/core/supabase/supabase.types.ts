@@ -252,6 +252,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      get_available_doctor_slots: {
+        Args: { p_doctor_id: string; p_start_date: string; p_days?: number };
+        Returns: { date: string; time: string; modality: Modality; duration_minutes: number }[];
+      };
       book_appointment: {
         Args: { p_doctor_id: string; p_date: string; p_time: string; p_modality: Modality; p_reason: string; p_symptoms?: string | null; p_price?: number; p_duration_minutes?: number };
         Returns: AppointmentRow;

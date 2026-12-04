@@ -87,7 +87,7 @@ Deno.serve(async (request) => {
     const admin = createClient(supabaseUrl, serviceKey);
     const { data: appointment, error: appointmentError } = await admin
       .from('appointments')
-      .select('id, patient_id, doctor_id, status, modality, date, time, duration_minutes, doctor:doctors!appointments_doctor_id_fkey(profile_id)')
+      .select('id, patient_id, doctor_id, status, doctor:doctors!appointments_doctor_id_fkey(profile_id)')
       .eq('id', appointmentId)
       .single();
     if (appointmentError || !appointment) throw new Error('No se encontró la cita.');
@@ -99,19 +99,6 @@ Deno.serve(async (request) => {
     if (appointment.status === 'cancelada' || appointment.status === 'no-asistio') {
       throw new Error('Esta cita ya no admite llamadas.');
     }
-    if (appointment.modality !== 'virtual') throw new Error('La videollamada solo está disponible para citas virtuales.');
-
-    const appointmentStart = new Date(`${appointment.date}T${appointment.time}-05:00`).getTime();
-    if (!Number.isFinite(appointmentStart)) throw new Error('No se pudo validar el horario de la cita.');
-    const durationMinutes = Number(appointment.duration_minutes);
-    if (!Number.isFinite(durationMinutes) || durationMinutes <= 0) throw new Error('La cita no tiene una duración válida.');
-    const callWindowStart = appointmentStart - 15 * 60 * 1000;
-    const callWindowEnd = appointmentStart + (durationMinutes + 60) * 60 * 1000;
-    const now = Date.now();
-    if (now < callWindowStart || now >= callWindowEnd) {
-      throw new Error('La videollamada estará disponible desde 15 minutos antes de la cita y hasta una hora después de su duración.');
-    }
-
     const { data: profile, error: profileError } = await admin
       .from('profiles')
       .select('id, full_name, email')
@@ -120,7 +107,7 @@ Deno.serve(async (request) => {
     if (profileError || !profile) throw new Error('No se pudo cargar tu perfil.');
 
     const room = appointment.id.replaceAll('-', '');
-    const jwt = await signJaasToken(appId, keyId, privateKey, room, Math.floor(callWindowEnd / 1000), {
+    const jwt = await signJaasToken(appId, keyId, privateKey, room, Math.floor(Date.now() / 1000) + 2 * 60 * 60, {
       id: user.id,
       name: profile.full_name,
       email: profile.email,

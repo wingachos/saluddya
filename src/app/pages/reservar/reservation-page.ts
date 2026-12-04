@@ -8,6 +8,7 @@ import { AppointmentsService } from '../../services/appointments.service';
 import { AuthService } from '../../services/auth.service';
 import { CulqiCheckoutService } from '../../services/culqi-checkout.service';
 import { PaymentsService } from '../../services/payments.service';
+import { AvailabilityService, AvailableDoctorSlot } from '../../services/availability.service';
 import { environment } from '../../../environments/environment';
 
 @Component({ selector: 'app-reservation-page', standalone: true, imports: [DatePipe, FormsModule, RouterLink], templateUrl: './reservation-page.html', styleUrl: './reservation-page.css' })
@@ -17,13 +18,18 @@ export class ReservationPage {
   private readonly auth = inject(AuthService);
   private readonly culqi = inject(CulqiCheckoutService);
   private readonly payments = inject(PaymentsService);
+  private readonly availability = inject(AvailabilityService);
   private readonly route = inject(ActivatedRoute);
   readonly specialties = SPECIALTIES;
   readonly step = signal(1);
   readonly selectedSpecialty = signal('');
   readonly specialtyQuery = signal('');
   readonly profile = signal<Doctor|null>(null);
+  readonly routedDoctor = signal<Doctor|null>(null);
   readonly selectedDoctorId = signal('');
+  readonly availableSlots = signal<AvailableDoctorSlot[]>([]);
+  readonly availabilityLoading = signal(false);
+  readonly availabilityError = signal('');
   readonly modality = signal<Modality | ''>('');
   readonly date = signal('');
   readonly time = signal('');
@@ -34,22 +40,25 @@ export class ReservationPage {
   readonly busy = signal(false);
   readonly createdId = signal('');
   readonly doctors = computed(() => this.doctorsService.doctors().filter((doctor) =>
-    doctor.slots.some((slot) => !slot.taken && this.isFuture(slot.date, slot.time)) &&
+    Boolean(doctor.availability?.length || doctor.slots.some((slot) => !slot.taken && this.isFuture(slot.date, slot.time))) &&
     (!this.selectedSpecialty() || doctorSpecialtyName(doctor.specialty) === doctorSpecialtyName(this.selectedSpecialty()))
   ));
   readonly filteredSpecialties = computed(() => this.specialties.filter(specialty => specialty.toLocaleLowerCase('es').includes(this.specialtyQuery().trim().toLocaleLowerCase('es'))));
-  readonly selectedDoctor = computed(() => this.doctorsService.doctors().find((doctor) => doctor.id === this.selectedDoctorId()) ?? null);
+  readonly selectedDoctor = computed(() => this.doctorsService.doctors().find((doctor) => doctor.id === this.selectedDoctorId()) ?? (this.routedDoctor()?.id === this.selectedDoctorId() ? this.routedDoctor() : null));
   readonly slots = computed(() => {
-    const doctor = this.selectedDoctor();
-    if (!doctor) return [];
-    return doctor.slots.filter((slot) => !slot.taken && (!this.modality() || slot.modality === this.modality()) && this.isFuture(slot.date, slot.time));
+    return this.availableSlots().filter((slot) => (!this.modality() || slot.modality === this.modality()) && this.isFuture(slot.date, slot.time));
   });
+  readonly selectedSlot = computed(() => this.slots().find((slot) => slot.date === this.date() && slot.time === this.time()) ?? null);
   readonly dates = computed(() => [...new Set(this.slots().map((slot) => slot.date))].sort());
   readonly times = computed(() => this.slots().filter((slot) => slot.date === this.date()).map((slot) => slot.time));
-  readonly availableModalities = computed(() => [...new Set(this.slots().map((slot) => slot.modality))]);
+  readonly availableModalities = computed(() => [...new Set(this.availableSlots().map((slot) => slot.modality))]);
 
   constructor() {
-    this.doctorsService.load();
+    void this.doctorsService.load().then(() => {
+      const doctorId = this.selectedDoctorId();
+      const doctor = this.doctorsService.doctors().find((item) => item.id === doctorId);
+      if (doctor && !this.availableSlots().length) void this.loadAvailableSlots(doctorId);
+    });
     this.route.queryParamMap.subscribe((params) => {
       const specialty = params.get('especialidad');
       if (specialty) this.selectedSpecialty.set(specialtyFilterLabel(specialty));
@@ -58,7 +67,12 @@ export class ReservationPage {
         this.selectedDoctorId.set(doctorId);
         this.step.set(2);
         void this.doctorsService.getById(doctorId).then((doctor) => {
-          if (doctor) this.selectedSpecialty.set(doctor.specialty);
+          if (doctor) {
+            this.routedDoctor.set(doctor);
+            this.selectedSpecialty.set(doctor.specialty);
+            this.step.set(3);
+            void this.loadAvailableSlots(doctorId);
+          }
           else this.message.set('Ese perfil ya no está disponible.');
         });
       }
@@ -66,8 +80,8 @@ export class ReservationPage {
   }
   fullName(doctor: Doctor): string { return doctorFullName(doctor); }
   selectProfileDoctor():void{const doctor=this.profile();if(!doctor)return;this.selectDoctor(doctor);this.profile.set(null);this.step.set(3);}
-  selectSpecialty(value: string): void { this.selectedSpecialty.set(value); this.selectedDoctorId.set(''); this.modality.set(''); this.date.set(''); this.time.set(''); }
-  selectDoctor(doctor: Doctor): void { this.selectedDoctorId.set(doctor.id); this.selectedSpecialty.set(doctor.specialty); this.modality.set(''); this.date.set(''); this.time.set(''); }
+  selectSpecialty(value: string): void { this.selectedSpecialty.set(value); this.selectedDoctorId.set(''); this.routedDoctor.set(null); this.availableSlots.set([]); this.modality.set(''); this.date.set(''); this.time.set(''); }
+  selectDoctor(doctor: Doctor): void { this.selectedDoctorId.set(doctor.id); this.routedDoctor.set(doctor); this.selectedSpecialty.set(doctor.specialty); this.availableSlots.set([]); this.modality.set(''); this.date.set(''); this.time.set(''); void this.loadAvailableSlots(doctor.id); }
   selectModality(value: Modality): void { this.modality.set(value); this.date.set(''); this.time.set(''); }
   selectDate(value: string): void { this.date.set(value); this.time.set(''); }
   back(): void { if (this.step() > 1) this.step.update((value) => value - 1); }
@@ -91,14 +105,14 @@ export class ReservationPage {
     if (!appointmentId) {
       const result = await this.appointments.create({
         doctorId: doctor.id,
-        specialtyId: doctor.specialty_id,
+        specialtyId: doctor.specialty_id ?? null,
         date: this.date(),
         time: this.time(),
         modality: this.modality() as Modality,
         price: doctor.price,
         reason: this.reason().trim(),
         symptoms: this.symptoms().trim(),
-        durationMinutes: 60,
+        durationMinutes: this.selectedSlot()?.duration_minutes ?? 60,
       });
       if (result.error || !result.data) {
         this.busy.set(false);
@@ -120,6 +134,17 @@ export class ReservationPage {
     } finally {
       this.busy.set(false);
     }
+  }
+  private async loadAvailableSlots(doctorId: string): Promise<void> {
+    this.availabilityLoading.set(true);
+    this.availabilityError.set('');
+    const startDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Lima' }).format(new Date());
+    const result = await this.availability.getAvailableSlots(doctorId, startDate, 60);
+    if (this.selectedDoctorId() === doctorId) {
+      this.availableSlots.set(result.slots);
+      if (result.error) this.availabilityError.set('No se pudo cargar la disponibilidad del médico.');
+    }
+    this.availabilityLoading.set(false);
   }
   private isFuture(date: string, time: string): boolean {
     const [year, month, day] = date.split('-').map(Number); const [hour, minute] = time.split(':').map(Number);

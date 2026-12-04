@@ -42,13 +42,13 @@
 
       <div class="action-row">
         <button class="btn btn--secondary" (click)="save()" [disabled]="saving()">
-          <span *ngIf="!saving()">Guardar y publicar fechas</span>
-          <span *ngIf="saving()">Guardando y publicando...</span>
+          <span *ngIf="!saving()">Guardar horario semanal</span>
+          <span *ngIf="saving()">Guardando horario...</span>
         </button>
       </div>
 
       <p class="hint">
-        Al guardar, se crean turnos reservables para los próximos 60 días. Los pacientes solo verán las fechas y horas que configures aquí.
+        Solo se guarda este horario semanal. Las fechas y horas disponibles se calculan cuando un paciente consulta la agenda.
       </p>
     </section>
   </div>
