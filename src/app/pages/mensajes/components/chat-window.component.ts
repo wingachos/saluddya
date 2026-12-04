@@ -14,7 +14,7 @@ import { ConversationItem } from './conversation-list.component';
         <span class="avatar" [style.background]="c.color">{{c.initials}}</span>
         <div class="participant"><strong>{{c.participantName}}</strong><small>{{c.specialty}}</small></div>
         @if(c.status!=='cancelada'){
-          <button class="call-button" type="button" [disabled]="callLoading()||(c.status!=='confirmada'&&c.status!=='en-curso')" (click)="startCall.emit()">{{callLoading()?'Conectando…':(c.status==='confirmada'||c.status==='en-curso'?'Llamar ahora':'Esperando confirmación')}}</button>
+          <button class="call-button" type="button" [disabled]="callLoading()||c.modality!=='virtual'" [attr.title]="c.modality!=='virtual'?'Las llamadas están disponibles para citas virtuales':null" (click)="startCall.emit()">{{callLoading()?'Conectando…':(c.modality==='virtual'?'Videollamar':'Solo citas virtuales')}}</button>
         }
       </header>
       <div class="chat-scroll" #scrollArea>

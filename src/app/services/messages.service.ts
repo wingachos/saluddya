@@ -1,5 +1,5 @@
 import { Injectable, signal } from '@angular/core';
-import { SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
+import { FunctionsHttpError, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
 import { getSupabaseClient } from '../core/supabase/supabase.client';
 import { MessageRow } from '../core/supabase/supabase.types';
 
@@ -101,6 +101,15 @@ export class MessagesService {
     const { data, error } = await this.supabase.functions.invoke<JitsiMeetingToken>('create-jaas-token', {
       body: { appointmentId },
     });
-    return { data: error ? null : data, error: error?.message ?? null };
+    if (!error) return { data, error: null };
+    if (error instanceof FunctionsHttpError) {
+      try {
+        const body = await error.context.json() as { error?: string };
+        return { data: null, error: body.error ?? error.message };
+      } catch {
+        return { data: null, error: error.message };
+      }
+    }
+    return { data: null, error: error.message };
   }
 }

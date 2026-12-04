@@ -109,7 +109,9 @@ Despliega la función:
 npx supabase functions deploy create-jaas-token
 ```
 
-Las llamadas solo se habilitan para citas virtuales confirmadas o en curso,
-desde 15 minutos antes del horario reservado y hasta una hora después de su
+Las llamadas se habilitan desde el chat para los participantes de una cita
+virtual aunque aún esté pendiente de confirmación. Se bloquean las citas
+canceladas o marcadas como inasistencia, y la llamada solo puede iniciarse
+desde 15 minutos antes del horario reservado hasta una hora después de su
 duración. JaaS requiere una cuenta y sus cuotas gratuitas vigentes; el código
 no registra reuniones ni habilita grabación o transcripción.

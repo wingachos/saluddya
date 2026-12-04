@@ -49,7 +49,7 @@ export class JitsiCallComponent implements AfterViewInit, OnDestroy {
         height: '100%',
         jwt: token,
         userInfo: { displayName },
-        configOverwrite: { prejoinPageEnabled: true },
+        configOverwrite: { prejoinConfig: { enabled: true } },
       });
       this.api.addListener('readyToClose', () => this.closeCall());
       this.api.addListener('videoConferenceLeft', () => this.closeCall());
