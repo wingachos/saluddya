@@ -126,13 +126,19 @@ export class MessagesPage {
     const appointment = this.selectedAppointment();
     if (!appointment || this.callLoading()) return;
     this.callLoading.set(true);
-    const result = await this.messages.createJitsiMeeting(appointment.id);
-    this.callLoading.set(false);
-    if (result.error || !result.data) {
-      this.notify(result.error ?? 'No se pudo iniciar la videollamada.');
-      return;
+    try {
+      const result = await this.messages.createJitsiMeeting(appointment.id);
+      if (result.error || !result.data) {
+        this.notify(result.error ?? 'No se pudo iniciar la videollamada.');
+        return;
+      }
+      this.meeting.set(result.data);
+    } catch (error) {
+      console.error('Error iniciando videollamada:', error);
+      this.notify('No se pudo conectar con el servicio de llamadas. Inténtalo de nuevo.');
+    } finally {
+      this.callLoading.set(false);
     }
-    this.meeting.set(result.data);
   }
 
   beginAppointmentConversation(appointment: AppointmentWithProfiles): void {
