@@ -1,11 +1,12 @@
 import { Component, computed, signal, ViewEncapsulation, inject } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
+import { AssistantChatComponent } from '../../shared/assistant-chat.component';
 
 @Component({
   selector: 'app-dashboard-layout',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, RouterOutlet],
+  imports: [RouterLink, RouterLinkActive, RouterOutlet, AssistantChatComponent],
   templateUrl: './dashboard-layout.html',
   styleUrl: './dashboard-layout.css',
   encapsulation: ViewEncapsulation.None,
