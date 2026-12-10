@@ -11,6 +11,8 @@ import { PaymentsService } from '../../services/payments.service';
 import { AvailabilityService, AvailableDoctorSlot } from '../../services/availability.service';
 import { environment } from '../../../environments/environment';
 
+const CULQI_MINIMUM_AMOUNT = 6;
+
 @Component({ selector: 'app-reservation-page', standalone: true, imports: [DatePipe, FormsModule, RouterLink], templateUrl: './reservation-page.html', styleUrl: './reservation-page.css' })
 export class ReservationPage {
   readonly doctorsService = inject(DoctorsService);
@@ -52,6 +54,7 @@ export class ReservationPage {
   readonly dates = computed(() => [...new Set(this.slots().map((slot) => slot.date))].sort());
   readonly times = computed(() => this.slots().filter((slot) => slot.date === this.date()).map((slot) => slot.time));
   readonly availableModalities = computed(() => [...new Set(this.availableSlots().map((slot) => slot.modality))]);
+  readonly paymentAmountValid = computed(() => Number(this.selectedDoctor()?.price ?? 0) >= CULQI_MINIMUM_AMOUNT);
 
   constructor() {
     void this.doctorsService.load().then(() => {
@@ -94,6 +97,10 @@ export class ReservationPage {
   async confirm(): Promise<void> {
     const doctor = this.selectedDoctor();
     if (!doctor || this.busy() || !this.reason().trim()) return;
+    if (Number(doctor.price) < CULQI_MINIMUM_AMOUNT) {
+      this.message.set('Culqi requiere un pago mínimo de S/ 6.00. El profesional debe actualizar el precio de la consulta.');
+      return;
+    }
     if (!environment.culqiPublicKey) {
       this.message.set('Los pagos aún no están configurados. El administrador debe agregar la llave pública de Culqi para activar esta etapa.');
       return;

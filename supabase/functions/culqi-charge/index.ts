@@ -3,10 +3,14 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
 type CulqiCharge = {
   id?: string;
+  type?: string;
+  code?: string;
+  decline_code?: string;
   response_code?: string;
   user_message?: string;
   merchant_message?: string;
@@ -48,6 +52,7 @@ Deno.serve(async (request) => {
       .single();
     if (appointmentError || !appointment || appointment.patient_id !== user.id) throw new Error('No puedes pagar esta cita');
     if (appointment.status !== 'pendiente') throw new Error('Esta cita ya no está disponible para pago');
+    if (Number(appointment.price) < 6) throw new Error('Culqi requiere un pago mínimo de S/ 6.00. El profesional debe actualizar el precio de la consulta.');
 
     const { data: payment, error: paymentError } = await admin
       .from('appointment_payments')
@@ -91,7 +96,7 @@ Deno.serve(async (request) => {
     if (!paid) {
       const reason = charge.user_message ?? charge.merchant_message ?? 'Culqi no pudo aprobar el pago';
       await admin.from('appointment_payments').update({ status: 'failed', failure_reason: reason, provider_response: charge }).eq('id', payment.id);
-      return Response.json({ error: reason }, { status: 402, headers: corsHeaders });
+      return Response.json({ error: reason, code: charge.code ?? charge.decline_code }, { status: 402, headers: corsHeaders });
     }
 
     const now = new Date().toISOString();
