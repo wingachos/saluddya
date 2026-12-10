@@ -87,7 +87,7 @@ Deno.serve(async (request) => {
     const admin = createClient(supabaseUrl, serviceKey);
     const { data: appointment, error: appointmentError } = await admin
       .from('appointments')
-      .select('id, patient_id, doctor_id, status, modality, date, time, duration_minutes, doctor:doctors!appointments_doctor_id_fkey(profile_id)')
+      .select('id, patient_id, doctor_id, status, doctor:doctors!appointments_doctor_id_fkey(profile_id)')
       .eq('id', appointmentId)
       .single();
     if (appointmentError || !appointment) throw new Error('No se encontró la cita.');
@@ -100,14 +100,6 @@ Deno.serve(async (request) => {
       throw new Error('Esta cita ya no admite llamadas.');
     }
 
-    // Las citas se guardan en hora local de Perú (UTC-5, sin cambio estacional).
-    const appointmentStart = new Date(`${appointment.date}T${appointment.time}-05:00`).getTime();
-    const nowMs = Date.now();
-    const callOpensAt = appointmentStart - 15 * 60 * 1000;
-    const callClosesAt = appointmentStart + (Number(appointment.duration_minutes) + 60) * 60 * 1000;
-    if (!Number.isFinite(appointmentStart) || nowMs < callOpensAt || nowMs > callClosesAt) {
-      throw new Error('La llamada estará disponible desde 15 minutos antes de la cita y hasta una hora después de su duración.');
-    }
     const { data: profile, error: profileError } = await admin
       .from('profiles')
       .select('id, full_name, email')

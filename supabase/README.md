@@ -85,8 +85,8 @@ Las videollamadas usan Jitsi as a Service (JaaS) incrustado en SaludYA. En
 `https://jaas.8x8.vc/`, crea una aplicación y una API key; registra la clave
 pública en JaaS y conserva la privada solo para el backend. La app crea un JWT
 de corta duración en la Edge Function `create-jaas-token`, después de comprobar
-la sesión, la cita, sus participantes y la ventana horaria. Las llamadas están
-disponibles para citas virtuales y presenciales. El secreto
+la sesión, la cita y sus participantes. Las llamadas están disponibles 24/7
+para citas virtuales y presenciales no canceladas ni marcadas como inasistencia. El secreto
 privado nunca se guarda en Angular ni en Git.
 
 Configura en Supabase los secretos `JAAS_APP_ID`, `JAAS_KEY_ID` y
@@ -112,7 +112,6 @@ npx supabase functions deploy create-jaas-token
 
 Las llamadas se habilitan desde el chat para los participantes de una cita
 virtual o presencial aunque aún esté pendiente de confirmación. Se bloquean las citas
-canceladas o marcadas como inasistencia, y la llamada solo puede iniciarse
-desde 15 minutos antes del horario reservado hasta una hora después de su
-duración. JaaS requiere una cuenta y sus cuotas gratuitas vigentes; el código
+canceladas o marcadas como inasistencia, y se pueden iniciar a cualquier hora.
+JaaS requiere una cuenta y sus cuotas gratuitas vigentes; el código
 no registra reuniones ni habilita grabación o transcripción.

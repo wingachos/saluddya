@@ -115,7 +115,7 @@ export class AssistantChatComponent {
       return { text: 'No puedo diagnosticar, interpretar resultados ni recomendar medicamentos o dosis. Para orientación clínica, contacta con un profesional de salud; si es urgente, acude a emergencias.', links: medicalLinks };
     }
     if (/llamad|videollamad|jitsi|entrar a la consulta/.test(text)) {
-      return { text: 'Las llamadas están disponibles para los participantes de citas virtuales y presenciales, desde 15 minutos antes de la hora reservada hasta una hora después de su duración. No se permiten en citas canceladas o marcadas como inasistencia. Abre la conversación vinculada a la cita para iniciar la llamada.', links: role === 'patient' || role === 'doctor' ? [{ label: 'Abrir mensajes', path: '/mensajes' }] : [{ label: 'Ver citas', path: appointmentsPath }] };
+      return { text: 'Las llamadas están disponibles 24/7 para los participantes de citas virtuales y presenciales. No se permiten en citas canceladas o marcadas como inasistencia. Abre la conversación vinculada a la cita para iniciar la llamada.', links: role === 'patient' || role === 'doctor' ? [{ label: 'Abrir mensajes', path: '/mensajes' }] : [{ label: 'Ver citas', path: appointmentsPath }] };
     }
     if (/cancel|reprogram|cambiar (la )?fecha|mover (la )?cita/.test(text)) {
       return { text: 'Puedes revisar las opciones disponibles desde el detalle de la cita. Los cambios dependen del estado de la cita y de los horarios libres; el sistema valida el horario antes de guardar. No haré cambios sin que los confirmes en la plataforma.', links: [{ label: 'Ver mis citas', path: appointmentsPath }] };

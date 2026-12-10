@@ -8,8 +8,8 @@ create or replace function public.get_available_doctor_slots(
   p_start_date date,
   p_days smallint default 30
 ) returns table (
-  date date,
-  time time,
+  "date" date,
+  "time" time,
   modality public.modality,
   duration_minutes smallint
 )
